@@ -37,6 +37,13 @@ h1{text-align:center;font-family:"Amiri Quran",serif;font-weight:400;font-size:3
 #aytxt{font-family:"Amiri Quran",serif;font-size:22px;margin-bottom:8px;line-height:2.1}
 #x{position:absolute;top:8px;left:10px}
 #err{margin:20px;padding:14px;border:1px solid var(--ml);border-radius:12px;line-height:1.9;display:none}
+.margin{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.margin h4{margin:0 0 8px;color:var(--accent);font-size:16px}
+.mi{font-size:15px;line-height:1.9;padding:8px 0;border-top:1px dashed var(--line)}
+.mi:first-of-type{border-top:0}
+.mi small{color:var(--mute)}
+#mnote{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+#mnote h4{margin:0 0 4px;color:var(--accent);font-size:15px}
 </style>
 </head>
 <body>
@@ -49,8 +56,8 @@ h1{text-align:center;font-family:"Amiri Quran",serif;font-weight:400;font-size:3
 <span class="mn"><b>●</b> مد طبيعي</span> · <span class="mp"><b>●</b> مد جائز (منفصل/عارض)</span> · <span class="mw"><b>●</b> مد واجب متصل</span> · <span class="ml"><b>●</b> مد لازم</span><br>اضغط على أي آية لعرض تفسيرها.
 </div>
 <div id="err"></div>
-<main><h1 id="title"></h1><div class="bsm" id="bsm"></div><div id="text"></div></main>
-<div id="sheet" role="dialog"><button id="x" aria-label="إغلاق">✕</button><h3 id="ref"></h3><div id="aytxt"></div><p id="taf"></p></div>
+<main><h1 id="title"></h1><div class="bsm" id="bsm"></div><div id="text"></div><div class="margin" id="margin"></div></main>
+<div id="sheet" role="dialog"><button id="x" aria-label="إغلاق">✕</button><h3 id="ref"></h3><div id="aytxt"></div><p id="taf"></p><div id="mnote"></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const dig=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
@@ -60,11 +67,20 @@ let D=[],cur=0;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 function plain(t){return t.split(" ").map(w=>{const c=/\u0653/.test(w)?"ml":nat.test(w)?"mn":"";return '<span class="w '+c+'">'+w+'</span>'}).join(" ")}
 function tajw(h){return h.replace(/<span class=end>.*?<\/span>/g,"").replace(/<tajweed class=([\w_]+)[^>]*>(.*?)<\/tajweed>/g,(m,c,t)=>MC[c]?'<span class="mx '+MC[c]+'">'+t+'</span>':t).replace(/<\/?(tajweed|span)[^>]*>/g,x=>x)}
+const MR={
+mn:["مد طبيعي","حركتان","لا يأتي بعد حرف المد همز ولا سكون. مُدّه بمقدار حركتين فقط، من غير زيادة ولا نقصان."],
+mp:["مد جائز (منفصل / عارض للسكون)","المنفصل ٤ أو ٥ حركات، والعارض للسكون ٢ أو ٤ أو ٦ عند الوقف","المنفصل: حرف المد في آخر كلمة والهمز في أول الكلمة التي بعدها، فيُمَدّ عند الوصل. العارض للسكون: حرف المد قبل آخر حرف في الكلمة التي تقف عليها، فيُمَدّ عند الوقف فقط."],
+mw:["مد واجب متصل","٤ أو ٥ حركات","حرف المد والهمز في كلمة واحدة. مُدّه ٤ أو ٥ حركات، والتزم نفس المقدار في كل مرة داخل القراءة."],
+ml:["مد لازم","٦ حركات","بعد حرف المد سكون أصلي أو تشديد في نفس الكلمة. مُدّه ٦ حركات كاملة بلا نقص."]};
+function scan(els){const m={};els.forEach(a=>{const k=+a.dataset.k+1;["mn","mp","mw","ml"].forEach(c=>{if(a.querySelector(".mx."+c+",.w."+c))(m[c]=m[c]||[]).push(k)})});return m}
+function noteHTML(m,withAy){return ["mn","mp","mw","ml"].filter(c=>m[c]).map(c=>{const r=MR[c];return '<div class="mi"><b class="'+c+'">● '+r[0]+'</b> — <b>'+r[1]+'</b><br>'+r[2]+(withAy?'<br><small>الآيات: '+m[c].map(dig).join("، ")+'</small>':"")+'</div>'}).join("")}
 function show(i){
 cur=i;closeSheet();store.set("s",i);
 const s=D[i];$("title").textContent=s.name;
 $("bsm").textContent=(s.n!==1&&s.n!==9)?"بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ":"";
 $("text").innerHTML=s.ayat.map((a,k)=>'<span class="ay" data-k="'+k+'">'+(a[2]?tajw(a[2]):plain(a[0]))+'<span class="n">'+dig(k+1)+'</span></span>').join(" ");
+const m=scan([...$("text").querySelectorAll(".ay")]);
+$("margin").innerHTML='<h4>هامش أحكام المد في هذه السورة</h4>'+(noteHTML(m,true)||'<div class="mi">لا توجد مواضع مد ملوّنة في هذه السورة.</div>')+'<div class="mi"><small>الحركة = زمن قبض الإصبع أو بسطه بنسق ثابت. المقادير بحسب رواية حفص عن عاصم، والتزم بالوجه الذي يقرأ به شيخك.</small></div>';
 scrollTo(0,0);
 }
 function closeSheet(){$("sheet").classList.remove("open");document.querySelectorAll(".ay.on").forEach(e=>e.classList.remove("on"))}
@@ -73,7 +89,8 @@ const el=e.target.closest(".ay");if(!el)return;
 const k=+el.dataset.k,a=D[cur].ayat[k];
 document.querySelectorAll(".ay.on").forEach(x=>x.classList.remove("on"));el.classList.add("on");
 $("ref").textContent="تفسير الآية "+dig(k+1)+" – "+D[cur].name+" (التفسير الميسر)";
-$("aytxt").textContent=a[0];$("taf").textContent=a[1];$("sheet").classList.add("open");
+$("aytxt").textContent=a[0];$("taf").textContent=a[1];
+const mh=noteHTML(scan([el]),false);$("mnote").innerHTML=mh?'<h4>أحكام المد في هذه الآية وكيف تؤديها</h4>'+mh:"";$("sheet").classList.add("open");
 });
 $("x").onclick=closeSheet;
 $("sel").onchange=e=>show(+e.target.value);
