@@ -44,20 +44,33 @@ h1{text-align:center;font-family:"Amiri Quran",serif;font-weight:400;font-size:3
 .mi small{color:var(--mute)}
 #mnote{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
 #mnote h4{margin:0 0 4px;color:var(--accent);font-size:15px}
+.mc{padding:10px 0;border-top:1px dashed var(--line);font-size:15px;line-height:1.9}
+.mc p{margin:4px 0;font-size:15px}
+.mc[data-go]{cursor:pointer}
+.mq{font-family:"Amiri Quran",serif;font-size:20px;line-height:2.1}
+.mr{margin:6px 0}
+#mt h4{margin:12px 0 0;color:var(--accent);font-size:15px}
+#mtp{position:fixed;inset:0;background:var(--bg);z-index:30;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 14px 40px;display:none}
+#mtp.open{display:block}
+#mtc{max-width:720px;margin:0 auto}
+#mtp .nt{color:var(--mute);font-size:13px;margin-top:14px}
+mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
+.df{color:var(--mute);font-size:13px}
 </style>
 </head>
 <body>
 <header>
 <select id="sel" aria-label="السورة"></select>
 <input id="sz" type="range" min="22" max="56" value="34" aria-label="حجم الخط">
-<button id="th" aria-label="الوضع الليلي">🌓</button>
+<button id="mtb" aria-label="الآيات المتشابهات">⇄ متشابهات</button><button id="th" aria-label="الوضع الليلي">🌓</button>
 </header>
 <div class="legend">
 <span class="mn"><b>●</b> مد طبيعي</span> · <span class="mp"><b>●</b> مد جائز (منفصل/عارض)</span> · <span class="mw"><b>●</b> مد واجب متصل</span> · <span class="ml"><b>●</b> مد لازم</span><br>اضغط على أي آية لعرض تفسيرها.
 </div>
 <div id="err"></div>
 <main><h1 id="title"></h1><div class="bsm" id="bsm"></div><div id="text"></div><div class="margin" id="margin"></div></main>
-<div id="sheet" role="dialog"><button id="x" aria-label="إغلاق">✕</button><h3 id="ref"></h3><div id="aytxt"></div><p id="taf"></p><div id="mnote"></div></div>
+<div id="sheet" role="dialog"><button id="x" aria-label="إغلاق">✕</button><h3 id="ref"></h3><div id="aytxt"></div><p id="taf"></p><div id="mnote"></div><div id="mt"></div></div>
+<div id="mtp"><button id="mtx">✕ إغلاق</button><div id="mtc"></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const dig=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
@@ -67,6 +80,70 @@ let D=[],cur=0;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 function plain(t){return t.split(" ").map(w=>{const c=/\u0653/.test(w)?"ml":nat.test(w)?"mn":"";return '<span class="w '+c+'">'+w+'</span>'}).join(" ")}
 function tajw(h){return h.replace(/<span class=end>.*?<\/span>/g,"").replace(/<tajweed class=([\w_]+)[^>]*>(.*?)<\/tajweed>/g,(m,c,t)=>MC[c]?'<span class="mx '+MC[c]+'">'+t+'</span>':t).replace(/<\/?(tajweed|span)[^>]*>/g,x=>x)}
+const MT=[
+{t:"إنجاء بني إسرائيل من آل فرعون",refs:[[2,49],[7,141],[14,6]],
+diff:"في البقرة «يذبحون» بغير واو بعد «يسومونكم»، وفي إبراهيم «ويذبحون» بالواو، وفي الأعراف «يقتّلون» بالتشديد.",
+why:"في البقرة جاء «يذبحون» بياناً لـ«سوء العذاب» فلم يُعطف عليه. وفي إبراهيم عُطف بالواو ليكون الذبح نوعاً زائداً على سوء العذاب، لأن السياق تعداد لنعم الله وأيامه على بني إسرائيل. وفي الأعراف عبّر بـ«يقتّلون» للدلالة على التكثير في سياق شدة الإيذاء."},
+{t:"النهي عن قتل الأولاد",refs:[[6,151],[17,31]],
+diff:"الأنعام: «من إملاق… نحن نرزقكم وإياهم»، والإسراء: «خشية إملاق… نحن نرزقهم وإياكم».",
+why:"في الأنعام الخطاب لآباء الفقر واقع عليهم فعلاً (من إملاق)، فقدّم رزقهم ثم رزق أولادهم. وفي الإسراء الخطاب لمن يخشى الفقر مستقبلاً (خشية إملاق)، فقدّم رزق الأولاد لأنهم محل الخوف، ثم عطف الآباء."},
+{t:"دعاء إبراهيم عليه السلام لمكة",refs:[[2,126],[14,35]],
+diff:"البقرة: «اجعل هذا بلداً آمناً» بالتنكير، وإبراهيم: «اجعل هذا البلد آمناً» بالتعريف.",
+why:"قيل: دعاؤه في البقرة كان وقت نزوله بالوادي قبل أن يعمر، فسأل أن يصير بلداً آمناً. وفي إبراهيم كان قد صار بلداً معروفاً، فسأل الأمن لـ«هذا البلد»."},
+{t:"عاقبة الشرك بالله",refs:[[4,48],[4,116]],
+diff:"الآية الأولى تُختم بـ«فقد افترى إثماً عظيماً»، والثانية بـ«فقد ضلّ ضلالاً بعيداً».",
+why:"ذكر بعض العلماء أن الأولى في سياق أهل الكتاب وهم أهل علم عرفوا الحق فجحدوه فناسب الافتراء، والثانية في سياق من لا علم لهم بالتوحيد فناسب وصف الضلال البعيد."},
+{t:"نسبة الولد إلى الله",refs:[[2,116],[19,88],[21,26]],
+diff:"البقرة: «اتخذ الله ولداً»، ومريم والأنبياء: «اتخذ الرحمن ولداً».",
+why:"من التوجيه أن اسم «الرحمن» يتكرر كثيراً في سورة مريم، فجاءت نسبة الولد مقرونة به لتعظيم الجُرم: كيف يُنسب الولد إلى من وسعت رحمته كل شيء؟ والله أعلم."},
+{t:"الذين آمنوا والذين هادوا والصابئون",refs:[[2,62],[5,69]],
+diff:"البقرة: «والصابئين» بالنصب، والمائدة: «والصابئون» بالرفع.",
+why:"في البقرة عُطف على اسم «إنّ» فنُصب. وفي المائدة رُفع على أنه مبتدأ في نية التأخير والتقدير «والصابئون كذلك»، وفائدته التنبيه على أن الصابئين، وهم أبعد الفرق، يُقبل منهم إن آمنوا فغيرهم أولى."}];
+const mtNote="صياغة مختصرة لتوجيهات يذكرها علماء متشابه القرآن (مثل الكرماني وابن الزبير الغرناطي)، وفيها اجتهادات. راجعها مع مختص قبل الاعتماد عليها.";
+function mtCard(g,ex){return '<div class="mc"><b>'+g.t+'</b>'+g.refs.filter(r=>r.join(":")!==ex).map(r=>'<div class="mr"><small>'+D[r[0]-1].name+' – آية '+dig(r[1])+'</small><div class="mq">'+D[r[0]-1].ayat[r[1]-1][0]+'</div></div>').join("")+'<p><b>الفرق:</b> '+g.diff+'</p><p><b>التوجيه:</b> '+g.why+'</p></div>'}
+function mtFor(key){const gs=MT.filter(g=>g.refs.some(r=>r.join(":")==key));return gs.length?'<h4>آيات متشابهة وما الفرق بينها</h4>'+gs.map(g=>mtCard(g,key)).join("")+'<div class="mi"><small>'+mtNote+'</small></div>':""}
+let NT=null;
+const nrm=w=>w.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,"").replace(/[ٱأإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه");
+function toks(t){const n=[],p=[];t.split(" ").forEach(w=>{const x=nrm(w);if(x){n.push(x);p.push(w)}});return[n,p]}
+function lcs(a,b){const m=a.length,n=b.length,t=[];for(let i=0;i<=m;i++)t.push(new Uint16Array(n+1));for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)t[i][j]=a[i-1]===b[j-1]?t[i-1][j-1]+1:Math.max(t[i-1][j],t[i][j-1]);return t}
+function mark(a,b,t){const ia=a.map(()=>false),ib=b.map(()=>false);let i=a.length,j=b.length;while(i&&j){if(a[i-1]===b[j-1]){ia[i-1]=ib[j-1]=true;i--;j--}else if(t[i-1][j]>=t[i][j-1])i--;else j--}return[ia,ib]}
+function memSim(sn,k){
+if(!NT)NT=D.map(S=>S.ayat.map(a=>toks(a[0])));
+const[qa,qp]=NT[sn-1][k],L=Math.min(3,qa.length),shown=new Set();if(L<2)return["",shown];
+const key=sn+":"+(k+1),head=qa.slice(0,L).join(" "),res=[];
+NT.forEach((S,si)=>S.forEach(([ba,bp],ai)=>{
+if((si+1)+":"+(ai+1)==key||ba.length<L||ba.slice(0,L).join(" ")!==head)return;
+const t=lcs(qa,ba),sc=2*t[qa.length][ba.length]/(qa.length+ba.length),[ia,ib]=mark(qa,ba,t);
+res.push([si+1===sn?1:0,sc,si,ai,ia,ib,bp])}));
+if(!res.length)return["",shown];
+res.sort((x,y)=>y[0]-x[0]||y[1]-x[1]);
+const top=res.slice(0,10);
+const out=top.map(([same,sc,si,ai,ia,ib,bp])=>{
+shown.add((si+1)+":"+(ai+1));
+const txt=bp.map((w,i)=>ib[i]?w:"<mark>"+w+"</mark>").join(" ");
+return '<div class="mc" data-go="'+si+':'+ai+'"><small>'+D[si].name+' – آية '+dig(ai+1)+(same?' (نفس السورة)':'')+(sc===1?' (مطابقة تامة)':'')+'</small><div class="mq">'+txt+'</div></div>'}).join("");
+return['<h4>متشابهات للحفظ: آيات تبدأ بـ «'+qp.slice(0,L).join(" ")+'»</h4>'+out+(res.length>10?'<div class="mi"><small>و'+dig(res.length-10)+' آية أخرى تبدأ بنفس العبارة.</small></div>':"")+'<div class="mi"><small>الكلمات المظللة هي مواضع الاختلاف عن الآية التي تقرؤها. اضغط على أي آية للانتقال إليها.</small></div>',shown];
+}
+function autoSim(sn,k,ex){
+if(!NT)NT=D.map(S=>S.ayat.map(a=>toks(a[0])));
+const[qa,qp]=NT[sn-1][k];if(qa.length<4)return"";
+const key=sn+":"+(k+1),skip=new Set(MT.filter(g=>g.refs.some(r=>r.join(":")==key)).flatMap(g=>g.refs.map(r=>r.join(":"))));
+const set=new Set(qa),res=[];
+NT.forEach((S,si)=>S.forEach(([ba,bp],ai)=>{
+if((si+1)+":"+(ai+1)==key||skip.has((si+1)+":"+(ai+1))||(ex&&ex.has((si+1)+":"+(ai+1)))||ba.length<4)return;
+let c=0;for(const w of ba)if(set.has(w))c++;
+if(c/Math.max(ba.length,qa.length)<0.6)return;
+const t=lcs(qa,ba),sc=2*t[qa.length][ba.length]/(qa.length+ba.length);
+if(sc>=0.6&&t[qa.length][ba.length]>=4){const[ia,ib]=mark(qa,ba,t);res.push([sc,si,ai,ia,ib,bp])}}));
+if(!res.length)return"";
+res.sort((x,y)=>y[0]-x[0]);
+const top=res.slice(0,8);
+const out=top.map(([sc,si,ai,ia,ib,bp])=>{
+const txt=bp.map((w,i)=>ib[i]?w:"<mark>"+w+"</mark>").join(" ");
+const mine=qp.filter((w,i)=>!ia[i]).join(" ");
+return '<div class="mc" data-go="'+si+':'+ai+'"><small>'+D[si].name+' – آية '+dig(ai+1)+(sc===1?' (مطابقة تامة)':'')+'</small><div class="mq">'+txt+'</div>'+(mine?'<div class="df">المختلف في الآية التي تقرؤها: '+mine+'</div>':"")+'</div>'}).join("");
+return '<h4>آيات مشابهة لفظًا (بحث تلقائي)</h4>'+out+(res.length>8?'<div class="mi"><small>و'+dig(res.length-8)+' آيات أخرى مشابهة.</small></div>':"")+'<div class="mi"><small>هذه مطابقة آلية بالنص، والكلمات المظللة هي المختلفة. التوجيه والأسباب تظهر فقط للمجموعات المنسّقة أعلاه.</small></div>';
+}
 const MR={
 mn:["مد طبيعي","حركتان","لا يأتي بعد حرف المد همز ولا سكون. مُدّه بمقدار حركتين فقط، من غير زيادة ولا نقصان."],
 mp:["مد جائز (منفصل / عارض للسكون)","المنفصل ٤ أو ٥ حركات، والعارض للسكون ٢ أو ٤ أو ٦ عند الوقف","المنفصل: حرف المد في آخر كلمة والهمز في أول الكلمة التي بعدها، فيُمَدّ عند الوصل. العارض للسكون: حرف المد قبل آخر حرف في الكلمة التي تقف عليها، فيُمَدّ عند الوقف فقط."],
@@ -90,9 +167,12 @@ const k=+el.dataset.k,a=D[cur].ayat[k];
 document.querySelectorAll(".ay.on").forEach(x=>x.classList.remove("on"));el.classList.add("on");
 $("ref").textContent="تفسير الآية "+dig(k+1)+" – "+D[cur].name+" (التفسير الميسر)";
 $("aytxt").textContent=a[0];$("taf").textContent=a[1];
-const mh=noteHTML(scan([el]),false);$("mnote").innerHTML=mh?'<h4>أحكام المد في هذه الآية وكيف تؤديها</h4>'+mh:"";$("sheet").classList.add("open");
+const mh=noteHTML(scan([el]),false);$("mnote").innerHTML=mh?'<h4>أحكام المد في هذه الآية وكيف تؤديها</h4>'+mh:"";const ms=memSim(D[cur].n,k);$("mt").innerHTML=mtFor(D[cur].n+":"+(k+1))+ms[0]+autoSim(D[cur].n,k,ms[1]);$("sheet").classList.add("open");
 });
 $("x").onclick=closeSheet;
+$("mt").addEventListener("click",e=>{const c=e.target.closest("[data-go]");if(!c)return;const[si,ai]=c.dataset.go.split(":").map(Number);$("sel").value=si;show(si);const el=$("text").querySelector('.ay[data-k="'+ai+'"]');if(el){el.scrollIntoView({block:"center"});el.click()}});
+$("mtb").onclick=()=>{if(!D.length)return;$("mtc").innerHTML="<h1>آيات متشابهة</h1>"+MT.map(g=>{const ex=g.refs.map(r=>'<div class="mr"><small>'+D[r[0]-1].name+' – آية '+dig(r[1])+'</small><div class="mq">'+D[r[0]-1].ayat[r[1]-1][0]+'</div></div>').join("");return '<div class="mc"><b>'+g.t+'</b>'+ex+'<p><b>الفرق:</b> '+g.diff+'</p><p><b>التوجيه:</b> '+g.why+'</p></div>'}).join("")+'<div class="nt">'+mtNote+'</div>';$("mtp").classList.add("open")};
+$("mtx").onclick=()=>$("mtp").classList.remove("open");
 $("sel").onchange=e=>show(+e.target.value);
 $("sz").oninput=e=>{$("text").style.fontSize=e.target.value+"px";store.set("z",e.target.value)};
 $("th").onclick=()=>{const r=document.documentElement;const t=r.dataset.theme=="dark"?"light":"dark";r.dataset.theme=t;store.set("t",t)};
