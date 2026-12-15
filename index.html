@@ -124,6 +124,24 @@ const txt=bp.map((w,i)=>ib[i]?w:"<mark>"+w+"</mark>").join(" ");
 return '<div class="mc" data-go="'+si+':'+ai+'"><small>'+D[si].name+' – آية '+dig(ai+1)+(same?' (نفس السورة)':'')+(sc===1?' (مطابقة تامة)':'')+'</small><div class="mq">'+txt+'</div></div>'}).join("");
 return['<h4>متشابهات للحفظ: آيات تبدأ بـ «'+qp.slice(0,L).join(" ")+'»</h4>'+out+(res.length>10?'<div class="mi"><small>و'+dig(res.length-10)+' آية أخرى تبدأ بنفس العبارة.</small></div>':"")+'<div class="mi"><small>الكلمات المظللة هي مواضع الاختلاف عن الآية التي تقرؤها. اضغط على أي آية للانتقال إليها.</small></div>',shown];
 }
+let GI=null;
+function gramsOf(ba){if(ba.length<3)return["F:"+ba.join(" ")];const g=[];for(let i=0;i+3<=ba.length;i++)g.push(ba.slice(i,i+3).join(" "));return[...new Set(g)]}
+function gramSim(sn,k,h){
+if(!NT)NT=D.map(S=>S.ayat.map(a=>toks(a[0])));
+if(!GI){GI=new Map();NT.forEach((S,si)=>S.forEach(([ba],ai)=>gramsOf(ba).forEach(g=>{let a=GI.get(g);if(!a)GI.set(g,a=[]);a.push(si*1000+ai)})))}
+const[qa,qp]=NT[sn-1][k],qg=gramsOf(qa),me=(sn-1)*1000+k,cand=new Map(),key=sn+":"+(k+1);
+qg.forEach(g=>{const a=GI.get(g);if(!a||a.length>30)return;a.forEach(id=>{if(id!==me)cand.set(id,(cand.get(id)||0)+1)})});
+const ex=new Set([key]);
+for(const m of h.matchAll(/data-go="(\d+):(\d+)"/g))ex.add((+m[1]+1)+":"+(+m[2]+1));
+MT.filter(g=>g.refs.some(r=>r.join(":")==key)).forEach(g=>g.refs.forEach(r=>ex.add(r.join(":"))));
+const res=[];
+cand.forEach((c,id)=>{const si=Math.floor(id/1000),ai=id%1000;if(ex.has((si+1)+":"+(ai+1)))return;const[ba,bp]=NT[si][ai],sc=c/(qg.length+gramsOf(ba).length-c);if(c>=2||sc>=0.12)res.push([sc,si,ai,ba,bp])});
+if(!res.length)return h?"":'<div class="mi"><small>لا توجد آيات أخرى في المصحف تشبه هذه الآية لفظًا.</small></div>';
+res.sort((x,y)=>y[0]-x[0]);
+const out=res.slice(0,8).map(([sc,si,ai,ba,bp])=>{const[ia,ib]=mark(qa,ba,lcs(qa,ba));
+return '<div class="mc" data-go="'+si+':'+ai+'"><small>'+D[si].name+' – آية '+dig(ai+1)+'</small><div class="mq">'+bp.map((w,i)=>ib[i]?w:"<mark>"+w+"</mark>").join(" ")+'</div></div>'}).join("");
+return '<h4>آيات تشترك معها في عبارات</h4>'+out+(res.length>8?'<div class="mi"><small>و'+dig(res.length-8)+' آيات أخرى تشترك معها في عبارات.</small></div>':"")+'<div class="mi"><small>الكلمات المظللة هي مواضع الاختلاف.</small></div>';
+}
 function autoSim(sn,k,ex){
 if(!NT)NT=D.map(S=>S.ayat.map(a=>toks(a[0])));
 const[qa,qp]=NT[sn-1][k];if(qa.length<4)return"";
@@ -167,7 +185,7 @@ const k=+el.dataset.k,a=D[cur].ayat[k];
 document.querySelectorAll(".ay.on").forEach(x=>x.classList.remove("on"));el.classList.add("on");
 $("ref").textContent="تفسير الآية "+dig(k+1)+" – "+D[cur].name+" (التفسير الميسر)";
 $("aytxt").textContent=a[0];$("taf").textContent=a[1];
-const mh=noteHTML(scan([el]),false);$("mnote").innerHTML=mh?'<h4>أحكام المد في هذه الآية وكيف تؤديها</h4>'+mh:"";const ms=memSim(D[cur].n,k);$("mt").innerHTML=mtFor(D[cur].n+":"+(k+1))+ms[0]+autoSim(D[cur].n,k,ms[1]);$("sheet").classList.add("open");
+const mh=noteHTML(scan([el]),false);$("mnote").innerHTML=mh?'<h4>أحكام المد في هذه الآية وكيف تؤديها</h4>'+mh:"";const ms=memSim(D[cur].n,k),h=mtFor(D[cur].n+":"+(k+1))+ms[0]+autoSim(D[cur].n,k,ms[1]);$("mt").innerHTML=h+gramSim(D[cur].n,k,h);$("sheet").classList.add("open");
 });
 $("x").onclick=closeSheet;
 $("mt").addEventListener("click",e=>{const c=e.target.closest("[data-go]");if(!c)return;const[si,ai]=c.dataset.go.split(":").map(Number);$("sel").value=si;show(si);const el=$("text").querySelector('.ay[data-k="'+ai+'"]');if(el){el.scrollIntoView({block:"center"});el.click()}});
